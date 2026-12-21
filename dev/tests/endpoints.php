@@ -36,7 +36,7 @@ check(!isset($link['api']) && count($client->printers($link)) === 2, 'Unexpected
 $tokenUrl = 'https://connector.example.test/flows/' . $link['id'] . '/token';
 $job = ['printer' => Api::FIRST, 'token' => Store::uuid(), 'bytes' => base64_encode('%PDF-test')];
 foreach ([[], ['route' => hash('sha256', 'other')]] as $binding) {
-    $api->tokenResponse = ['token' => 'minsk', 'ttl' => 60] + $binding;
+    $api->tokenResponse = ['token' => 'warehouse', 'ttl' => 60] + $binding;
     $before = count($api->urls);
     fails('reconnect', fn () => (new Client($api))->printers($link));
     fails('reconnect', fn () => $client->print($link, $job, 'test.pdf'));

@@ -25,7 +25,7 @@ final class Api implements Transport
     public ?Closure $onClaim = null;
     public ?Closure $onPrinters = null;
     public int $pages = 0;
-    public array $claim = ['status' => 'connected', 'account' => 'minsk', 'demo' => true];
+    public array $claim = ['status' => 'connected', 'account' => 'warehouse', 'demo' => true];
 
     public static function connection(bool $other = false): array
     {
@@ -36,7 +36,7 @@ final class Api implements Transport
             'link' => [
                 'id' => str_repeat($other ? 'c' : 'a', 48),
                 'secret' => str_repeat($other ? 'd' : 'b', 64),
-                'account' => $other ? 'brest' : 'minsk',
+                'account' => $other ? 'workshop' : 'warehouse',
                 'route' => $endpoints->route,
                 'service' => $endpoints->service,
                 'demo' => $endpoints->demo,
@@ -68,7 +68,7 @@ final class Api implements Transport
             }
 
             $account = str_contains($url, str_repeat('f', 48)) ? $this->claim['account']
-                : (str_contains($url, str_repeat('c', 48)) ? 'brest' : 'minsk');
+                : (str_contains($url, str_repeat('c', 48)) ? 'workshop' : 'warehouse');
 
             return $this->tokenResponse ?? [
                 'token' => $this->fault === 'token' ? '' : $account, 'ttl' => 60, 'route' => $route,
@@ -80,17 +80,17 @@ final class Api implements Transport
             $this->onPrinters?->__invoke();
             ++$this->pages;
             $next = str_ends_with($url, '&cursor=0');
-            $printer = $secret === 'brest' ? self::OTHER : ($next ? self::SECOND : self::FIRST);
+            $printer = $secret === 'workshop' ? self::OTHER : ($next ? self::SECOND : self::FIRST);
 
             return [
                 'printers' => [['printer_id' => $printer, 'name' => '<Device>', 'status' => 'online']],
-                'next_cursor' => $this->fault === 'loop' || (!$next && $secret !== 'brest') ? '0' : null,
+                'next_cursor' => $this->fault === 'loop' || (!$next && $secret !== 'workshop') ? '0' : null,
             ];
         }
         check(str_ends_with($url, '/print-jobs/from-base64') && strlen($key) === 36, 'Missing idempotency key');
         check($payload['document_format'] === 'pdf' && $payload['copies'] === 1, 'Expected one PDF');
         check([$payload['media_width_mm'], $payload['media_height_mm']] === [210, 297], 'Expected A4');
-        check(($secret === 'brest') === ($payload['printer_id'] === self::OTHER), 'Wrong account');
+        check(($secret === 'workshop') === ($payload['printer_id'] === self::OTHER), 'Wrong account');
         $this->requests[] = [$secret, $key, $payload];
         $this->onPrint?->__invoke();
         if (in_array($this->fault, ['400', '413', '415', '422', '409'], true)) {

@@ -29,7 +29,7 @@ $settings->connect(1);
 check($settings->claim(1) === 'connected', 'Claim');
 check(Store::get(1, 'connection')['printer'] === Api::FIRST, 'Same account lost printer');
 $settings->connect(1);
-$api->claim['account'] = 'brest';
+$api->claim['account'] = 'workshop';
 check($settings->claim(1) === 'connected', 'Switch');
 check(!isset(Store::get(1, 'connection')['printer']) && Store::get(1, 'auto_status') === 0, 'Account switch carried printer or automation');
 fails('firstSave', fn () => $settings->automatic(1, $state));
