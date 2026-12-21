@@ -145,7 +145,7 @@ class AdminCloudPrintController extends ModuleAdminController
                 }
             }
             if ($op === 'connect') {
-                $this->page += $settings->connect($shop, $this->value('region'));
+                $this->page += $settings->connect($shop);
 
                 return;
             }

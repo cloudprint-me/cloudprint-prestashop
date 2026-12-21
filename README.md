@@ -3,7 +3,7 @@
 # CloudPrint for PrestaShop
 
 [![CI](https://github.com/cloudprint-me/cloudprint-prestashop/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/cloudprint-me/cloudprint-prestashop/actions/workflows/ci.yml?query=branch%3Amain) [![License: AFL-3.0](https://img.shields.io/badge/license-AFL--3.0-blue.svg)](https://github.com/cloudprint-me/cloudprint-prestashop/blob/main/LICENSE)
-[![Coverage 89.01%](https://img.shields.io/badge/coverage-89.01%25-blue)](https://github.com/cloudprint-me/cloudprint-prestashop/actions/workflows/ci.yml?query=branch%3Amain)
+[![Coverage 89.33%](https://img.shields.io/badge/coverage-89.33%25-blue)](https://github.com/cloudprint-me/cloudprint-prestashop/actions/workflows/ci.yml?query=branch%3Amain)
 
 Print invoices, delivery slips and packing slips from the PrestaShop back office. Send packing slips in batches or automatically when orders reach a status you choose.
 
@@ -32,7 +32,7 @@ Open a test order in **Orders**. Choose **CloudPrint → Order printing → Pack
 
 1. Ask your operator or [CloudPrint support](mailto:support@cloudprint.me) for the connection service’s HTTPS address. Have your host set `CPPS_PUBLIC_URL` to that address in the shop’s PHP environment and reload the PHP workers.
 2. [Set up CloudPrint Agent](https://cloudprint.me/docs/getting-started/) on a computer that can already print locally.
-3. In **Module Manager → CloudPrint → Configure**, select your shop and **Account region**. Click **Sign in to CloudPrint** and approve access with the account you used for the agent.
+3. In **Module Manager → CloudPrint → Configure**, select your shop and click **Sign in to CloudPrint**. Approve access with the account you used for the agent.
 4. Check **Connected account**, select an **Online** printer and choose **Save printer**. Leave automatic printing **Off** for now.
 
 ![Install CloudPrint Agent, link the computer to your account and select a printer.](https://raw.githubusercontent.com/cloudprint-me/.github/main/assets/agent-setup.jpg)

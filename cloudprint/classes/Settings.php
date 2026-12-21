@@ -43,15 +43,16 @@ final class Settings
         return $shops;
     }
 
-    public function connect(int $shop, string $region): array
+    public function connect(int $shop): array
     {
         $connection = Store::get($shop, 'connection');
-        $flow = $this->client->connect($region, $this->returnUrl($shop));
+        $start = $this->client->connect($this->returnUrl($shop));
+        $flow = $start['flow'];
         Store::set($shop, $this->flowKey, $flow + [
             'expires' => time() + 600, 'previous' => $connection['link']['id'] ?? '',
         ]);
 
-        return ['flow' => $flow['id'], 'authorize' => $this->client->publicUrl() . '/authorize'];
+        return ['flow' => $flow['id'], 'authorize' => $start['authorize']];
     }
 
     private function returnUrl(int $shop): string
@@ -101,7 +102,7 @@ final class Settings
 
         $new = ['link' => $claim];
         $old = $connection['link'] ?? [];
-        $same = $old && $old['region'] === $claim['region'] && $old['account'] === $claim['account']
+        $same = $old && ($old['route'] ?? null) === $claim['route'] && $old['account'] === $claim['account']
             && $old['demo'] === $claim['demo'];
         if ($same) {
             $new['printer'] = $connection['printer'] ?? '';
@@ -194,7 +195,7 @@ final class Settings
         return [
             'connectionVersion' => self::connectionVersion($shop, $connection),
             'linkName' => ($link['name'] ?? '') ?: ($link['account'] ?? ''),
-            'region' => $link['region'] ?? '',
+            'connected' => (bool) $link,
             'printer' => $connection['printer'] ?? '',
             'layout' => Store::get($shop, 'layout') ?? [],
             'features' => $this->features($shop),

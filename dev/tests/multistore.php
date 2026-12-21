@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+use PrestaShopCloudPrint\Client;
 use PrestaShopCloudPrint\Languages;
 use PrestaShopCloudPrint\Store;
 
@@ -32,9 +33,9 @@ Shop::setContext(Shop::CONTEXT_ALL);
 $_SERVER['HTTPS'] = 'on';
 $_SERVER['HTTP_HOST'] = 'SECOND.INVALID:443';
 $api->returnOrigin = 'https://second.invalid';
-check(isset($settings->connect($other, 'by')['flow']), 'Default HTTPS port or domain case blocked the return URL');
+check(isset($settings->connect($other)['flow']), 'Default HTTPS port or domain case blocked the return URL');
 $_SERVER['HTTP_HOST'] = 'second.invalid:444';
-fails('checkSettings', fn () => $settings->connect($other, 'by'));
+fails('checkSettings', fn () => $settings->connect($other));
 unset($_SERVER['HTTPS']);
 $_SERVER['HTTP_HOST'] = '127.0.0.1:8197';
 $api->returnOrigin = 'http://127.0.0.1:8197';
@@ -48,8 +49,8 @@ $tokens = array_column($batch['batch'], 'token');
 $send = ['preview' => [$first => $tokens[0], $second => $tokens[1]], 'printer' => [1 => Api::FIRST, $other => Api::OTHER]];
 $sent = $printing->batch([$first, $second], $labels, $send);
 check(count(array_column($sent['batch'], 'receipt')) === 2 && count($api->jobs) === $initial + 2, 'Mixed-shop dispatch');
-check(Store::job(1, "$first-packing")['account'] === 'by/minsk', 'Wrong first account');
-check(Store::job($other, "$second-packing")['account'] === 'by/brest', 'Wrong second account');
+check(Store::job(1, "$first-packing")['account'] === Client::account(Api::connection()['link']), 'Wrong first account');
+check(Store::job($other, "$second-packing")['account'] === Client::account(Api::connection(true)['link']), 'Wrong second account');
 check(Store::job(1, "$second-packing") === $originalJob, 'Job copied to wrong store');
 check(str_contains(pdfText(Store::readPreview($other, 1, $second, 'packing', $tokens[1])['bytes']), Languages::labels('ru')['slip']), 'Wrong packing language');
 $profile = (int) $db->getValue("SELECT MAX(id_profile)+1 FROM {$prefix}profile");

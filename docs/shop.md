@@ -10,7 +10,11 @@ In **Modules → Module Manager**, choose **Configure** for CloudPrint. If you u
 - To print an order or a batch, the employee also needs permission to edit orders.
 - To connect a shop, save a printer, send a test page or change the template or printing rule, the employee needs permission to configure CloudPrint.
 
-If sign-in fails, open the back office on the shop’s HTTPS domain. Ask your host to check that the shop’s PHP workers can read `CPPS_PUBLIC_URL`. If the printer is missing, check **Connected account** and **Account region**, make sure CloudPrint Agent is running and choose **Refresh**.
+If sign-in fails, open the back office on the shop’s HTTPS domain. Ask your host to check that the shop’s PHP workers can read `CPPS_PUBLIC_URL`. If the printer is missing, check **Connected account**, make sure CloudPrint Agent is running and choose **Refresh**.
+
+The default API and sign-in addresses are `https://public-api.cloudprint.me` and `https://my.cloudprint.me`. If your operator provides custom addresses, your host must set matching `CPPS_API_URL` and `CPPS_ACCOUNT_URL` values on the shop and the connection service. Use HTTPS origins such as `https://api.example.org:8443`, without credentials, paths, queries or fragments.
+
+Before changing either address, check pending jobs in the original account and disconnect the shop. Sign in again after the change. To retry a pending job, restore its original addresses and use the same account.
 
 ## Choose a document
 

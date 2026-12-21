@@ -1,6 +1,7 @@
 cloudprint/LICENSE
 cloudprint/classes/Client.php
 cloudprint/classes/CurlTransport.php
+cloudprint/classes/Endpoints.php
 cloudprint/classes/Languages.php
 cloudprint/classes/OrderPrinting.php
 cloudprint/classes/PackingSlip.php

@@ -25,6 +25,7 @@ ob_start();
 require dirname(__DIR__) . '/verify.php';
 require __DIR__ . '/Api.php';
 
+putenv('CPPS_PUBLIC_URL=http://127.0.0.1:8198');
 putenv('CPPS_CONNECTOR_API=http://127.0.0.1:1');
 $db->execute('START TRANSACTION');
 try {
@@ -36,6 +37,7 @@ try {
     require __DIR__ . '/multistore.php';
     require __DIR__ . '/rejections.php';
     require __DIR__ . '/recovery.php';
+    require __DIR__ . '/endpoints.php';
 } finally {
     $db->execute('ROLLBACK');
 }

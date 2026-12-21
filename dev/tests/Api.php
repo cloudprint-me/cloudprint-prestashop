@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+use PrestaShopCloudPrint\Endpoints;
 use PrestaShopCloudPrint\PrintError;
 use PrestaShopCloudPrint\Store;
 use PrestaShopCloudPrint\Transport;
@@ -13,6 +14,10 @@ final class Api implements Transport
     public const OTHER = '037867bd-d3d8-4589-b270-b7165d303ae8';
 
     public string $returnOrigin = 'http://127.0.0.1:8197';
+    public string $apiOrigin = 'http://demo-cloudprint:8199';
+    public string $accountOrigin = 'http://127.0.0.1:8199';
+    public array $urls = [];
+    public ?array $tokenResponse = null;
     public array $jobs = [];
     public array $requests = [];
     public string $fault = '';
@@ -20,34 +25,39 @@ final class Api implements Transport
     public ?Closure $onClaim = null;
     public ?Closure $onPrinters = null;
     public int $pages = 0;
-    public array $claim = ['status' => 'connected', 'account' => 'minsk', 'region' => 'by', 'demo' => true];
+    public array $claim = ['status' => 'connected', 'account' => 'minsk', 'demo' => true];
 
     public static function connection(bool $other = false): array
     {
+        $endpoints = new Endpoints();
+
         return [
             'printer' => $other ? self::OTHER : self::FIRST,
             'link' => [
                 'id' => str_repeat($other ? 'c' : 'a', 48),
                 'secret' => str_repeat($other ? 'd' : 'b', 64),
                 'account' => $other ? 'brest' : 'minsk',
-                'region' => 'by',
-                'demo' => true,
+                'route' => $endpoints->route,
+                'service' => $endpoints->service,
+                'demo' => $endpoints->demo,
             ],
         ];
     }
 
     public function request(string $url, string $secret, ?array $payload = null, string $key = ''): array
     {
+        $this->urls[] = $url;
+        $route = hash('sha256', $this->apiOrigin . "\n" . $this->accountOrigin);
         if (str_ends_with($url, '/flows')) {
-            check(strlen($secret) === 64 && $payload['region'] === 'by', 'Invalid flow request');
+            check(strlen($secret) === 64 && count($payload) === 2 && $payload['route'] === $route, 'Invalid flow request');
             check($payload['return'] === $this->returnOrigin . '/index.php?fc=module&module=cloudprint&controller=finish', 'Return URL');
 
-            return ['id' => str_repeat('c', 48)];
+            return ['id' => str_repeat('f', 48)];
         }
         if (str_ends_with($url, '/claim')) {
             $this->onClaim?->__invoke();
 
-            return $this->claim;
+            return $this->claim + ['route' => $route];
         }
         if (str_ends_with($url, '/disconnect')) {
             return ['ok' => true];
@@ -57,10 +67,15 @@ final class Api implements Transport
                 throw new PrintError('checkPaper', 422);
             }
 
-            return ['token' => $this->fault === 'token' ? '' : (str_contains($url, str_repeat('c', 48)) ? 'brest' : 'minsk')];
+            $account = str_contains($url, str_repeat('f', 48)) ? $this->claim['account']
+                : (str_contains($url, str_repeat('c', 48)) ? 'brest' : 'minsk');
+
+            return $this->tokenResponse ?? [
+                'token' => $this->fault === 'token' ? '' : $account, 'ttl' => 60, 'route' => $route,
+            ];
         }
 
-        check(str_starts_with($url, 'http://demo-cloudprint:8199/api/v1/'), 'Non-demo request');
+        check(str_starts_with($url, $this->apiOrigin . '/api/v1/'), 'Unexpected API origin');
         if (str_contains($url, '/printers?limit=100')) {
             $this->onPrinters?->__invoke();
             ++$this->pages;

@@ -20,6 +20,7 @@ use PrestaShop\PrestaShop\Core\Grid\Action\Bulk\Type\ButtonBulkAction;
 
 require_once __DIR__ . '/classes/Transport.php';
 require_once __DIR__ . '/classes/CurlTransport.php';
+require_once __DIR__ . '/classes/Endpoints.php';
 require_once __DIR__ . '/classes/Client.php';
 require_once __DIR__ . '/classes/PrintError.php';
 require_once __DIR__ . '/classes/PackingSlip.php';

@@ -22,6 +22,8 @@ function screen(array $query, array $post = []): string
 $id = (int) demoOrder('CPNEW')->id;
 $html = screen(['shop_id' => '1']);
 check(str_contains($html, 'cpps-layout') && str_contains($html, 'value="connect"'), 'Settings form');
+check(preg_match('~value="connect"(.*?)</form>~s', $html, $login)
+    && str_contains($login[1], $labels['login']) && !str_contains($login[1], '<select'), 'Sign-in must use server settings');
 $html = screen(['order_id' => (string) $id]);
 check(str_contains($html, '<iframe') && str_contains($html, 'cpps-document'), 'PDF preview page');
 $unlinked = $printing->preview(demoOrder('CPNEW'), 'packing', []);
@@ -86,6 +88,7 @@ $devices = $client->printers(Api::connection()['link']);
 $view = $settings->page(1) + ['query' => ['shop_id' => 1], 'shops' => [1 => 'Shop'], 'testKey' => ''];
 $view['printers'] = $devices;
 $html = renderAdmin($view);
+check(str_contains($html, 'https://cloudprint.me/download-agent') && str_contains($html, $labels['switchAccount']), 'Connected account actions');
 check(str_contains($html, 'value="test"') && str_contains($html, '&lt;Device&gt;'), 'Printer list or escaping');
 check(!str_contains($html, '<Device>') && !str_contains($html, Api::connection()['link']['secret']), 'Unescaped device or exposed credential');
 $sample = demoOrder('CPNEW');

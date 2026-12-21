@@ -11,50 +11,41 @@ final class Client
     {
     }
 
-    public function publicUrl(): string
+    public function connect(string $return): array
     {
-        $url = rtrim((string) getenv('CPPS_PUBLIC_URL'), '/');
-        $parts = parse_url($url);
-        $local = getenv('CPPS_MODE') === 'demo'
-            && in_array($parts['host'] ?? '', ['localhost', '127.0.0.1', '[::1]'], true)
-            && ($parts['scheme'] ?? '') === 'http';
-        if (!filter_var($url, FILTER_VALIDATE_URL) || (!$local && ($parts['scheme'] ?? '') !== 'https')
-            || array_intersect(['user', 'pass', 'query', 'fragment'], array_keys($parts ?: []))) {
-            throw new PrintError('missingService');
-        }
-
-        return $url;
-    }
-
-    public function connect(string $region, string $return): array
-    {
-        if (!in_array($region, ['by', 'me'], true)) {
-            throw new PrintError('selectRegion');
-        }
-        $this->publicUrl();
+        $endpoints = new Endpoints();
         $secret = bin2hex(random_bytes(32));
-        $response = $this->connector('/flows', $secret, ['region' => $region, 'return' => $return]);
-        $flow = ['id' => $response['id'] ?? null, 'secret' => $secret, 'region' => $region];
+        $response = $this->http->request($endpoints->connector . '/flows', $secret, [
+            'route' => $endpoints->route, 'return' => $return,
+        ]);
+        $flow = [
+            'id' => $response['id'] ?? null, 'secret' => $secret, 'demo' => $endpoints->demo,
+            'route' => $endpoints->route, 'service' => $endpoints->service,
+        ];
         $this->validateFlow($flow);
 
-        return $flow;
+        return ['flow' => $flow, 'authorize' => $endpoints->publicUrl . '/authorize'];
     }
 
     public function claim(array $flow): array
     {
-        $claim = $this->flow($flow, 'claim');
+        $endpoints = new Endpoints();
+        $endpoints->check($flow);
+        $claim = $this->flow($endpoints, $flow, 'claim');
         $status = $claim['status'] ?? '';
         if ($status === 'connected') {
-            self::account($claim);
-            if ($claim['region'] !== ($flow['region'] ?? null)) {
-                throw new PrintError('unexpected');
+            if (($claim['route'] ?? null) !== $flow['route']) {
+                throw new PrintError('reconnect');
             }
-
-            return [
+            $link = [
                 'status' => $status, 'id' => $flow['id'], 'secret' => $flow['secret'],
-                'account' => $claim['account'], 'region' => $claim['region'], 'demo' => $claim['demo'],
+                'account' => $claim['account'] ?? null, 'demo' => $claim['demo'] ?? null,
+                'route' => $flow['route'], 'service' => $flow['service'],
                 'name' => is_string($claim['name'] ?? null) ? $claim['name'] : '',
             ];
+            self::account($link);
+
+            return $link;
         }
         if (!in_array($status, ['pending', 'consent', 'verifying', 'cancelled', 'failed'], true)) {
             throw new PrintError('unexpected');
@@ -65,30 +56,41 @@ final class Client
 
     public function disconnect(array $link): void
     {
-        if (($this->flow($link, 'disconnect')['ok'] ?? null) !== true) {
+        $endpoints = new Endpoints();
+        if (($link['service'] ?? null) !== $endpoints->service) {
+            // A different connector must never receive the old credential.
+            return;
+        }
+        if (($this->flow($endpoints, $link, 'disconnect')['ok'] ?? null) !== true) {
             throw new PrintError('unexpected');
         }
     }
 
     public static function account(array $link): string
     {
-        if (!is_string($link['account'] ?? null) || $link['account'] === '' || strlen($link['account']) > 157
-            || !in_array($link['region'] ?? null, ['by', 'me'], true)) {
+        $endpoints = self::accountEndpoints($link);
+
+        return hash('sha256', $endpoints->route . "\n" . $link['account']);
+    }
+
+    private static function accountEndpoints(array $link): Endpoints
+    {
+        if (!is_string($link['account'] ?? null) || $link['account'] === '' || strlen($link['account']) > 157) {
             throw new PrintError('connectPrinter');
         }
-        if (($link['demo'] ?? null) !== (getenv('CPPS_MODE') === 'demo')) {
-            throw new PrintError('mismatchedMode');
-        }
+        $endpoints = new Endpoints();
+        $endpoints->check($link);
 
-        return $link['region'] . '/' . $link['account'];
+        return $endpoints;
     }
 
     public function printers(array $link): array
     {
-        self::account($link);
+        $account = self::account($link);
         $this->validateFlow($link);
-        if (isset($this->printers[$link['id']])) {
-            return $this->printers[$link['id']];
+        $cacheKey = $link['id'] . '/' . $account;
+        if (isset($this->printers[$cacheKey])) {
+            return $this->printers[$cacheKey];
         }
 
         $result = $seen = [];
@@ -117,7 +119,7 @@ final class Client
             }
         } while ($cursor !== null);
 
-        return $this->printers[$link['id']] = $result;
+        return $this->printers[$cacheKey] = $result;
     }
 
     public function print(array $link, array $job, string $filename): string
@@ -153,31 +155,27 @@ final class Client
         }
     }
 
-    private function connector(string $path, string $secret, array $data = []): array
-    {
-        $url = rtrim(getenv('CPPS_CONNECTOR_API') ?: $this->publicUrl(), '/');
-
-        return $this->http->request($url . $path, $secret, $data);
-    }
-
-    private function flow(array $link, string $operation): array
+    private function flow(Endpoints $endpoints, array $link, string $operation): array
     {
         $this->validateFlow($link);
 
-        return $this->connector('/flows/' . $link['id'] . '/' . $operation, $link['secret']);
+        return $this->http->request($endpoints->connector . '/flows/' . $link['id'] . '/' . $operation, $link['secret'], []);
     }
 
     private function api(array $link, string $path, ?array $payload = null, string $key = ''): array
     {
-        self::account($link);
-        $token = $this->flow($link, 'token')['token'] ?? null;
+        $endpoints = self::accountEndpoints($link);
+        $grant = $this->flow($endpoints, $link, 'token');
+        if (($grant['route'] ?? null) !== $endpoints->route) {
+            throw new PrintError('reconnect');
+        }
+        $token = $grant['token'] ?? null;
         if (!is_string($token) || $token === '') {
             throw new PrintError('token');
         }
-        $host = $link['demo'] ? 'http://demo-cloudprint:8199' : 'https://public-api.cloudprint.' . $link['region'];
 
         try {
-            return $this->http->request($host . $path, $token, $payload, $key);
+            return $this->http->request($endpoints->api . $path, $token, $payload, $key);
         } catch (PrintError $error) {
             // Only a definitive rejection of the print POST can release a reservation.
             if ($key !== '' && in_array($error->getCode(), [400, 413, 415, 422], true)) {

@@ -34,11 +34,10 @@ $states = [0 => $l['disabled']] + array_column($p['states'], 'name', 'id_order_s
         </div>
     </form>
 </section>
-<?php if ($p['region']): ?>
+<?php if ($p['connected']): ?>
     <section>
         <small><?= $label('linkedAccount') ?></small>
         <h2><?= $e($p['linkName']) ?></h2>
-        <p>cloudprint.<?= $e($p['region']) ?></p>
         <div class="cp-actions">
             <h2><?= $label('printers') ?></h2>
             <a href="<?= $e($url($p['query'])) ?>"><?= $label('refresh') ?></a>
@@ -65,19 +64,18 @@ $states = [0 => $l['disabled']] + array_column($p['states'], 'name', 'id_order_s
             <p><?= $label('lost') ?></p>
         <?php endif ?>
         <p><?= $label('agentHelp') ?>
-            <a href="https://cloudprint.<?= $e($p['region']) ?>/download-agent" target="_blank" rel="noopener"><?= $label('install') ?></a>
+            <a href="https://cloudprint.me/download-agent" target="_blank" rel="noopener"><?= $label('install') ?></a>
         </p>
     </section>
 <?php endif ?>
 <section>
-    <h2><?= $label($p['region'] ? 'manage' : 'setup') ?></h2>
+    <h2><?= $label($p['connected'] ? 'manage' : 'setup') ?></h2>
     <?php $form('connect') ?>
         <div class="cp-actions">
-            <?php $select('region', ['by' => 'cloudprint.by', 'me' => 'cloudprint.me'], $p['region'] ?: 'by', $l['region']) ?>
-            <?php $submit($p['region'] ? 'switchAccount' : 'login', !$p['region']) ?>
+            <?php $submit($p['connected'] ? 'switchAccount' : 'login', !$p['connected']) ?>
         </div>
     </form>
-    <?php if ($p['region']): ?>
+    <?php if ($p['connected']): ?>
         <?php $form('disconnect'); $submit('disconnect') ?>
         </form>
     <?php endif ?>

@@ -13,7 +13,7 @@ $settings = new Settings($module, $client, 1, 1);
 $connection = Api::connection();
 Store::set(1, 'connection', $connection);
 foreach (['connected', 'cancelled', 'failed'] as $status) {
-    $settings->connect(1, 'by');
+    $settings->connect(1);
     $newFlow = Store::get(1, 'flow_1');
     $newFlow['id'] = str_repeat('e', 48);
     $api->claim['status'] = $status;
