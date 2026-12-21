@@ -1,0 +1,40 @@
+name: PrestaShop
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  module:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container: alpine:3.23
+    services:
+      db:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: prestashop_ci
+          MYSQL_ROOT_HOST: "%"
+          MYSQL_ROOT_PASSWORD: local-test
+    env:
+      DB_PASSWD: local-test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test and package PrestaShop integration
+        run: |
+          apk add --no-cache curl unzip python3
+          sh dev/install-php.sh
+          sh dev/ci.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage
+          path: dist/coverage.xml
+          if-no-files-found: error
+          retention-days: 7

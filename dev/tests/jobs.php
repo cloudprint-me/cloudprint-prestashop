@@ -1,0 +1,117 @@
+<?php
+declare(strict_types=1);
+
+use PrestaShopCloudPrint\Client;
+use PrestaShopCloudPrint\Documents;
+use PrestaShopCloudPrint\Languages;
+use PrestaShopCloudPrint\OrderPrinting;
+use PrestaShopCloudPrint\PrintJobs;
+use PrestaShopCloudPrint\Store;
+
+$api = new Api();
+$client = new Client($api);
+$jobs = new PrintJobs($client);
+$printing = new OrderPrinting($module, $client, $jobs, 1);
+$labels = Languages::labels('en');
+$connection = Api::connection();
+$link = $connection['link'];
+Store::set(1, 'connection', $connection);
+$order = demoOrder('CPDOCS');
+$id = (int) $order->id;
+$doc = array_keys(Documents::list($order, $labels))[1];
+$preview = $printing->preview($order, $doc, $connection);
+$token = $preview['token'];
+$bytes = Store::readPreview(1, 1, $id, $doc, $token)['bytes'];
+foreach ([[2, 1, $id, $doc], [1, 2, $id, $doc], [1, 1, $id + 1, $doc], [1, 1, $id, 'packing']] as $scope) {
+    fails('previewExpired', fn () => Store::readPreview(...[...$scope, $token]));
+}
+fails('missingDocument', fn () => Documents::render(demoOrder('CPNEW'), $doc, $module));
+fails('accountPrinter', fn () => $jobs->sendPreview($order, 1, $doc, $token, Api::OTHER));
+fails('previewExpired', fn () => $jobs->sendPreview($order, 1, $doc, $token, Api::FIRST, Store::uuid()));
+Store::set(1, 'connection', Api::connection(true));
+fails('previewExpired', fn () => $jobs->sendPreview($order, 1, $doc, $token, Api::OTHER));
+Store::set(1, 'connection', $connection);
+check(!$api->requests, 'Invalid preview sent');
+foreach (['lost', 'missing', 'wrong', 'bad'] as $fault) {
+    $api->fault = $fault;
+    fails($fault === 'lost' ? 'network' : 'jobReceipt', fn () => $jobs->sendPreview($order, 1, $doc, $token, Api::SECOND));
+    $saved = Store::job(1, "$id-$doc");
+    check($saved['token'] === $token && $saved['receipt'] === '' && Store::pdf($saved['bytes']) === $bytes, 'Lost pending PDF');
+}
+$api->fault = '';
+fails('otherAccount', fn () => $printing->preview($order, $doc, Api::connection(true)));
+$retry = $printing->preview($order, $doc, $connection);
+fails('retryOriginal', fn () => $jobs->sendPreview($order, 1, $doc, $retry['token'], Api::FIRST));
+$receipt = $jobs->sendPreview($order, 1, $doc, $retry['token'], Api::SECOND);
+check($receipt === $jobs->sendPreview($order, 1, $doc, $token, Api::SECOND), 'Double click');
+check(Store::beginAttempt($saved) === $receipt, 'Late second click missed the first receipt');
+check(count($api->jobs) === 1 && count($api->requests) === 5, 'Expected one accepted job');
+check($api->jobs[$token][1]['document_base64'] === base64_encode($bytes), 'Bytes changed');
+check(Store::job(1, "$id-$doc")['bytes'] === '', 'Confirmed PDF retained');
+$copy = $printing->preview($order, $doc, $connection);
+$new = $jobs->sendPreview($order, 1, $doc, $copy['token'], Api::FIRST, $receipt);
+check($new !== $receipt && count($api->jobs) === 2, 'Explicit reprint');
+check($jobs->sendPreview($order, 1, $doc, $copy['token'], Api::FIRST, $receipt) === $new, 'Double reprint');
+fails('previewExpired', fn () => $jobs->sendPreview($order, 1, $doc, $token, Api::SECOND));
+fails('previewExpired', fn () => $jobs->sendPreview($order, 1, $doc, $retry['token'], Api::SECOND));
+fails('stale', fn () => Store::beginAttempt($saved));
+fails('storeReceipt', fn () => Store::confirm(1, "$id-$doc", $token, $receipt));
+check(Store::job(1, "$id-$doc")['receipt'] === $new, 'Late receipt overwrote reprint');
+$db->execute('UPDATE ' . _DB_PREFIX_ . "cloudprint_preview SET created=NOW()-INTERVAL 31 MINUTE WHERE token='$token'");
+fails('previewExpired', fn () => Store::readPreview(1, 1, $id, $doc, $token));
+
+$api->fault = 'lost';
+$lastTest = $jobs->testJob(1, 1, $link)['receipt'] ?? '';
+fails('network', fn () => $jobs->test(1, 1, $lastTest));
+$pending = $jobs->testJob(1, 1, $link);
+$api->fault = '';
+$connection['printer'] = Api::SECOND;
+Store::set(1, 'connection', $connection);
+$test = $jobs->test(1, 1, $lastTest);
+check($test === $api->jobs[$pending['token']][0] && $test === $jobs->test(1, 1, $lastTest), 'Test retry changed job');
+check($test !== $jobs->test(1, 1, $test), 'New test request');
+
+$batch = $printing->batch([$id, $id], $labels);
+check(count($batch['batch']) === 1 && $batch['batchPrinters'][1]['selected'] === Api::SECOND, 'Batch deduplication');
+$send = ['preview' => [$id => $batch['batch'][$id]['token']], 'printer' => [1 => Api::SECOND]];
+$api->fault = 'lost';
+$failed = $printing->batch([$id], $labels, $send);
+check(($failed['batch'][$id]['error'] ?? '') === $labels['network'], 'Lost batch receipt');
+$api->fault = '';
+Store::set(1, 'connection', Api::connection());
+$pending = Store::job(1, "$id-packing");
+$batch = $printing->batch([$id], $labels);
+check(!$batch['batchPrinters'] && $batch['batch'][$id]['pending'], 'Pending item must lock original printer');
+$send = ['preview' => [$id => $batch['batch'][$id]['token']], 'printer' => [1 => Api::FIRST]];
+$retried = $printing->batch([$id], $labels, $send);
+check($retried['batch'][$id]['receipt'] === $api->jobs[$pending['token']][0], 'Batch retry');
+check($printing->batch([$id], $labels) === $retried, 'Already sent entry must not reprint');
+check($api->pages === 2, 'Printer pagination or per-request cache');
+
+$state = (int) Configuration::get('PS_OS_PREPARATION');
+Store::set(1, 'auto_status', $state);
+$api->fault = 'lost';
+fails('network', fn () => $jobs->automatic($order, $state));
+$active = $printing->batch([$id], $labels)['batch'][$id];
+check(!empty($active['pending']), 'A previous manual receipt hid the pending automatic print');
+$pending = Store::job(1, "$id-packing");
+check((int) $pending['auto_state'] === $state, 'Wrong automatic status');
+check(Store::readPreview(1, 1, $id, 'packing', $active['token'])['bytes'] === Store::pdf($pending['bytes']), 'Batch preview is stale');
+$jobs->automatic($order, $state);
+check(Store::job(1, "$id-packing") === $pending, 'Duplicate hook re-submitted an automatic job');
+Store::set(1, 'connection', $connection);
+Store::set(1, 'layout', ['language' => 'pl']);
+$api->fault = '';
+check($jobs->retryAutomatic($order, $state) === $api->jobs[$pending['token']][0], 'Automatic retry');
+fails('stale', fn () => $jobs->retryAutomatic($order, $state + 1));
+$accepted = Store::job(1, "$id-packing");
+check($printing->batch([$id], $labels)['batch'][$id]['receipt'] === $accepted['receipt'], 'Stale receipt in batch');
+$copy = $printing->preview($order, 'packing', $connection);
+$api->fault = '422';
+fails('checkPaper', fn () => $jobs->sendPreview($order, 1, 'packing', $copy['token'], Api::SECOND, $accepted['receipt']));
+check(Store::job(1, "$id-packing") === $accepted, 'Rejected copy lost automatic receipt or status');
+$api->fault = 'loop';
+fails('printerList', fn () => (new Client($api))->printers($link));
+$api->fault = 'token';
+fails('token', fn () => (new Client($api))->printers($link));
+$api->fault = '';
