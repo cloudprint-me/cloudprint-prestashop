@@ -51,18 +51,24 @@ $states = [0 => $l['disabled']] + array_column($p['states'], 'name', 'id_order_s
                         <i><?= $label($device['status']) ?></i>
                     </label>
                 <?php endforeach ?>
-                <?php $submit('save', true) ?>
             </form>
         <?php elseif (!isset($p['error'])): ?>
             <p><?= $label('noPrinters') ?></p>
         <?php endif ?>
-        <?php if (!empty($p['testPending']) || isset($p['printers'][$p['printer']])): ?>
-            <?php if (!empty($p['testPending'])): ?><p><?= $label('pendingPrinter') ?></p><?php endif ?>
-            <?php $form('test'); $hidden('request_id', $p['testKey']); $submit('test') ?>
-            </form>
-        <?php elseif ($p['printer'] && $p['printers']): ?>
+        <?php if (!empty($p['testPending'])): ?>
+            <p><?= $label('pendingPrinter') ?></p>
+        <?php elseif ($p['printer'] && $p['printers'] && !isset($p['printers'][$p['printer']])): ?>
             <p><?= $label('lost') ?></p>
         <?php endif ?>
+        <div class="cp-actions cp-buttons">
+            <?php if ($p['printers']): ?>
+                <button type="submit" class="primary" form="cpps-printer"><?= $label('save') ?></button>
+            <?php endif ?>
+            <?php if (!empty($p['testPending']) || isset($p['printers'][$p['printer']])): ?>
+                <?php $form('test'); $hidden('request_id', $p['testKey']); $submit('test') ?>
+                </form>
+            <?php endif ?>
+        </div>
         <p><?= $label('agentHelp') ?>
             <a href="https://cloudprint.me/download-agent" target="_blank" rel="noopener"><?= $label('install') ?></a>
         </p>
@@ -70,15 +76,36 @@ $states = [0 => $l['disabled']] + array_column($p['states'], 'name', 'id_order_s
 <?php endif ?>
 <section>
     <h2><?= $label($p['connected'] ? 'manage' : 'setup') ?></h2>
-    <?php $form('connect') ?>
-        <div class="cp-actions">
+    <div class="cp-actions cp-buttons">
+        <?php $form('connect') ?>
             <?php $submit($p['connected'] ? 'switchAccount' : 'login', !$p['connected']) ?>
-        </div>
-    </form>
-    <?php if ($p['connected']): ?>
-        <?php $form('disconnect'); $submit('disconnect') ?>
         </form>
-    <?php endif ?>
+        <?php if (PrestaShopCloudPrint\Endpoints::direct()): ?>
+            <script>
+            document.querySelector('input[name="cp_op"][value="connect"]').form.addEventListener('submit', event => {
+              const form = event.currentTarget;
+              const name = 'cloudprint_' + crypto.getRandomValues(new Uint32Array(2)).join('_');
+              const tab = window.open('', name);
+              if (!tab) {
+                form.target = '_blank';
+                return;
+              }
+              tab.opener = null;
+              form.target = name;
+              const timer = setInterval(() => {
+                if (!tab.closed) return;
+                clearInterval(timer);
+                location.replace(form.action);
+              }, 500);
+              setTimeout(() => clearInterval(timer), 600000);
+            });
+            </script>
+        <?php endif ?>
+        <?php if ($p['connected']): ?>
+            <?php $form('disconnect'); $submit('disconnect') ?>
+            </form>
+        <?php endif ?>
+    </div>
 </section>
 <section id="cpps-layout">
     <h2><?= $label('slipLayout') ?></h2>

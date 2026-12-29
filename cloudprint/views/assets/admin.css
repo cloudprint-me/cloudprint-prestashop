@@ -6,6 +6,21 @@
 
 .cp-order-card .card-header img{width:24px;vertical-align:middle;margin-inline-end:6px}.cp-order-card a.btn-primary{background:#176da9;border-color:#176da9;border-radius:8px}.cp .cp-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin:12px 0}.cp .cp-fields .device{margin:0}.cp .cp-preview-order,.cp iframe{margin-top:16px}.cp .cp-actions label,.cp section>form>label{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.cp h2+a{margin-inline-start:auto}.cp .cp-actions a{font-weight:600}.cp .notice{overflow-wrap:anywhere}
 @supports (appearance:base-select){.cp select,.cp select::picker(select){appearance:base-select}.cp select{background:#fff;padding-inline-end:12px}.cp select::picker(select){color:#20394a;background:white;border:1px solid #bccfdc;border-radius:10px;padding:4px;box-shadow:0 6px 24px #23405a24}.cp option{font:500 14px Onest,system-ui;padding:8px;border-radius:7px}.cp option:checked,.cp option:hover{background:#e8f4fc}}
-.cp .mast strong{display:inline-flex;align-items:center;gap:8px}.cp .mast strong img{display:inline-block}.cp .device>span>strong{font-weight:680}.cp section h2{margin-bottom:8px}.cp .cp-actions{align-items:flex-end}.cp .cp-actions label,.cp section>form>label:not(.device){display:inline-flex;flex-direction:column;align-items:flex-start;gap:6px}.cp section>form>label+button{margin-inline-start:8px}.cp .cp-actions label select{margin:0}.cp .cp-actions .primary,.cp .cp-actions button{margin:0}.cp select{line-height:1.35;height:auto}
+.cp .mast strong{display:inline-flex;align-items:center;gap:8px}.cp .mast strong img{display:inline-block}.cp .device>span>strong{font-weight:680}.cp section h2{margin-bottom:8px}.cp .cp-actions:has(label){align-items:flex-end}.cp .cp-actions h2{margin:0}.cp .cp-actions label,.cp section>form>label:not(.device){display:inline-flex;flex-direction:column;align-items:flex-start;gap:6px}.cp .cp-actions label select{margin:0}.cp .cp-actions .primary,.cp .cp-actions button{margin:0}.cp select{line-height:1.35;height:auto}
 @supports (appearance:base-select){.cp select{display:inline-flex;align-items:center;justify-content:space-between;gap:12px}.cp select::picker-icon{content:"";width:8px;height:8px;align-self:center;border:solid #506371;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}}
 @media(max-width:600px){.cp{padding-inline:8px}.cp .cp-actions label{max-width:100%}.cp .device{align-items:flex-start}.cp iframe{height:56vh}}
+
+.cp .cp-buttons{margin:12px 0;align-items:center}
+.cp .cp-buttons form{margin:0;max-width:100%}
+.cp .cp-buttons button{margin:0;white-space:normal}
+.cp .cp-buttons:last-child{margin-bottom:0}
+.cp .device input{flex:none}
+.cp .device>span,.cp .account,.cp h2{min-width:0;overflow-wrap:anywhere}
+.cp .device i{margin-inline-start:auto}
+@media(max-width:500px){
+  .cp .cp-buttons{gap:8px}
+  .cp .cp-buttons form,.cp .cp-buttons button{width:100%}
+  .cp .device:has(input[type=radio]){display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;align-items:center}
+  .cp .device input[type=radio]{grid-row:span 2}
+  .cp .device i{margin:0}
+}

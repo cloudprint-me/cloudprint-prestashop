@@ -21,7 +21,8 @@ final class Settings
         private readonly Cloudprint $module,
         private readonly Client $client,
         private readonly int $employee,
-        private readonly int $language
+        private readonly int $language,
+        private readonly int $sessionId = 0
     ) {
         $this->flowKey = 'flow_' . $employee;
         $this->uiKey = 'ui_' . $employee;
@@ -46,10 +47,10 @@ final class Settings
     public function connect(int $shop): array
     {
         $connection = Store::get($shop, 'connection');
-        $start = $this->client->connect($this->returnUrl($shop));
+        $start = $this->client->connect($this->returnUrl($shop), $shop);
         $flow = $start['flow'];
         Store::set($shop, $this->flowKey, $flow + [
-            'expires' => time() + 600, 'previous' => $connection['link']['id'] ?? '',
+            'session' => $this->sessionId, 'expires' => time() + 600, 'previous' => $connection['link']['id'] ?? '',
         ]);
 
         return ['flow' => $flow['id'], 'authorize' => $start['authorize']];
@@ -57,9 +58,12 @@ final class Settings
 
     private function returnUrl(int $shop): string
     {
-        // The connector checks Origin. The finish page must have access to the admin tab's sessionStorage.
+        // Direct connections use the admin origin, even when the storefront is on another domain.
         $secure = Tools::usingSecureMode();
         $host = self::browserHost(Tools::getHttpHost(), $secure);
+        if (Endpoints::direct()) {
+            return ($secure ? 'https://' : 'http://') . $host;
+        }
         foreach (array_unique([$shop, ...Shop::getShops(true, null, true)]) as $candidate) {
             $store = new Shop((int) $candidate);
             $domain = $secure ? $store->domain_ssl : $store->domain;
@@ -82,7 +86,7 @@ final class Settings
     public function claim(int $shop): ?string
     {
         $pending = Store::get($shop, $this->flowKey);
-        if (!$pending || $pending['expires'] < time()) {
+        if (!$pending || ($pending['session'] ?? null) !== $this->sessionId || $pending['expires'] < time()) {
             return null;
         }
         $connection = Store::get($shop, 'connection') ?? [];

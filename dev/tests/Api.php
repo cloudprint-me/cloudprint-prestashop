@@ -49,6 +49,12 @@ final class Api implements Transport
         $this->urls[] = $url;
         $route = hash('sha256', $this->apiOrigin . "\n" . $this->accountOrigin);
         if (str_ends_with($url, '/flows')) {
+            if (str_ends_with($url, '/developer-api/v1/stores/flows')) {
+                check($payload['platform'] === 'prestashop' && $payload['store'] === '2', 'Wrong shop');
+                check($payload['origin'] === $this->returnOrigin && !isset($payload['return']), 'Unexpected admin origin');
+                check($payload['route'] === $route && strlen($secret) === 64, 'Invalid direct request');
+                return ['id' => str_repeat('f', 48)];
+            }
             check(strlen($secret) === 64 && count($payload) === 2 && $payload['route'] === $route, 'Invalid flow request');
             check($payload['return'] === $this->returnOrigin . '/index.php?fc=module&module=cloudprint&controller=finish', 'Return URL');
 

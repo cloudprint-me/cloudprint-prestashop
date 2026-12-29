@@ -10,7 +10,7 @@ $hidden = static function (string $name, string|int $value) use ($e): void {
     echo '<input type="hidden" name="' . $e($name) . '" value="' . $e((string) $value) . '">';
 };
 $form = static function (string $op) use ($url, $p, $e, $hidden, $csrf): void {
-    echo '<form method="post" action="' . $e($url($p['query'] ?? [])) . '">';
+    echo '<form method="post"' . ($op === 'printer' ? ' id="cpps-printer"' : '') . ' action="' . $e($url($p['query'] ?? [])) . '">';
     $hidden('cp_csrf', $csrf);
     $hidden('cp_op', $op);
     if (isset($p['connectionVersion'])) {
@@ -48,7 +48,13 @@ $submit = static function (string $key, bool $primary = false) use ($label): voi
 <?php if (isset($p['flow'])): ?>
 <section><form id="cpps-authorize" method="post" action="<?= $e($p['authorize']) ?>" data-return="<?= $e($url($p['query'])) ?>">
 <?php $hidden('id', $p['flow']); $hidden('profile_locale', $ui); $submit('continue', true) ?></form>
-<script>const flow=document.getElementById('cpps-authorize');sessionStorage.setItem('cpps-return',flow.dataset.return);flow.submit()</script></section>
+<script>
+    const flow = document.getElementById('cpps-authorize');
+    <?php if (!PrestaShopCloudPrint\Endpoints::direct()): ?>
+    sessionStorage.setItem('cpps-return', flow.dataset.return);
+    <?php endif ?>
+    flow.submit();
+</script></section>
 <?php elseif (isset($p['layout'])): ?>
     <?php require __DIR__ . '/settings.php' ?>
 <?php elseif (isset($p['order'])): ?>

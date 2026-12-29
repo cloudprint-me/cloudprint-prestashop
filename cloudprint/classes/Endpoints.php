@@ -12,16 +12,28 @@ final class Endpoints
     public readonly string $service;
     public readonly string $route;
 
+    public static function direct(): bool
+    {
+        return getenv('CPPS_PUBLIC_URL') === false && getenv('CPPS_CONNECTOR_API') === false;
+    }
+
     public function __construct()
     {
         $this->demo = getenv('CPPS_MODE') === 'demo';
-        $this->api = $this->demo ? 'http://demo-cloudprint:8199'
-            : self::origin('CPPS_API_URL', 'https://public-api.cloudprint.me');
-        $account = $this->demo ? 'http://127.0.0.1:8199'
-            : self::origin('CPPS_ACCOUNT_URL', 'https://my.cloudprint.me');
-        $this->publicUrl = $this->connectorUrl((string) getenv('CPPS_PUBLIC_URL'));
+        $public = getenv('CPPS_PUBLIC_URL');
         $internal = getenv('CPPS_CONNECTOR_API');
-        $this->connector = $internal === false ? $this->publicUrl : $this->connectorUrl($internal, true);
+        $direct = self::direct();
+        $this->api = $this->demo ? ($direct ? 'http://demo-cloudprint:8080' : 'http://demo-cloudprint:8199')
+            : self::origin('CPPS_API_URL', 'https://public-api.cloudprint.me');
+        $account = $this->demo ? ($direct ? 'http://localhost:28481' : 'http://127.0.0.1:8199')
+            : self::origin('CPPS_ACCOUNT_URL', 'https://my.cloudprint.me');
+        if ($direct) {
+            $this->publicUrl = $account . '/account-api/v1/stores';
+            $this->connector = $this->api . '/developer-api/v1/stores';
+        } else {
+            $this->publicUrl = $this->connectorUrl((string) $public);
+            $this->connector = $internal === false ? $this->publicUrl : $this->connectorUrl($internal, true);
+        }
         // Only the fingerprint of the two CloudPrint origins crosses the service boundary.
         $this->route = hash('sha256', $this->api . "\n" . $account);
         $this->service = hash('sha256', $this->publicUrl . "\n" . $this->connector);

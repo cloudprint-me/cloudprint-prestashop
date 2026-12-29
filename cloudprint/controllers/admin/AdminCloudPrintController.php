@@ -124,7 +124,13 @@ class AdminCloudPrintController extends ModuleAdminController
 
     private function settings(string $op): void
     {
-        $settings = new Settings($this->module, $this->client, $this->employeeId, (int) $this->context->language->id);
+        $settings = new Settings(
+            $this->module,
+            $this->client,
+            $this->employeeId,
+            (int) $this->context->language->id,
+            (int) $this->context->cookie->session_id
+        );
         $shops = $settings->shops();
         $shop = (int) Tools::getValue('shop_id', array_key_first($shops));
         if (!isset($shops[$shop])) {

@@ -11,13 +11,18 @@ final class Client
     {
     }
 
-    public function connect(string $return): array
+    public function connect(string $return, int $shop = 1): array
     {
         $endpoints = new Endpoints();
         $secret = bin2hex(random_bytes(32));
-        $response = $this->http->request($endpoints->connector . '/flows', $secret, [
-            'route' => $endpoints->route, 'return' => $return,
-        ]);
+        $request = ['route' => $endpoints->route];
+        if (Endpoints::direct()) {
+            $origin = preg_replace('~^(https?://[^/]+).*~', '$1', $return);
+            $request += ['origin' => $origin, 'platform' => 'prestashop', 'store' => (string) $shop];
+        } else {
+            $request['return'] = $return;
+        }
+        $response = $this->http->request($endpoints->connector . '/flows', $secret, $request);
         $flow = [
             'id' => $response['id'] ?? null, 'secret' => $secret, 'demo' => $endpoints->demo,
             'route' => $endpoints->route, 'service' => $endpoints->service,

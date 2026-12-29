@@ -26,6 +26,7 @@ $layout = $settings->layout(1, 'ru', ['internal', 'productFields'], [...$feature
 check($layout['fields'] === ['productFields'] && $layout['features'] === $features, 'Layout filter');
 fails('forbidden', fn () => $settings->layout(1, 'invalid', [], []));
 $settings->connect(1);
+check((new Settings($module, $client, 1, 1, 2))->claim(1) === null, 'Another session claimed the flow');
 check($settings->claim(1) === 'connected', 'Claim');
 check(Store::get(1, 'connection')['printer'] === Api::FIRST, 'Same account lost printer');
 $settings->connect(1);
