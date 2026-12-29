@@ -1,7 +1,7 @@
 #!/bin/sh
 # Only run in the disposable shop created by dev/ci.sh.
 set -eu
-[ "$CPPS_MODE" = demo ] && [ "$PS_DOMAIN" = 127.0.0.1:8197 ] && [ "$DB_NAME" = prestashop_ci ] || exit 1
+[ "$CPPS_MODE" = demo ] && [ "$PS_DOMAIN" = shop.test ] && [ "$DB_NAME" = prestashop_ci ] || exit 1
 php -r '
 require "config/config.inc.php";
 if (_DB_SERVER_ !== "db" || _DB_NAME_ !== "prestashop_ci" || !Module::isInstalled("cloudprint")) {

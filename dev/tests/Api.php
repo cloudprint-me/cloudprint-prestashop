@@ -13,9 +13,15 @@ final class Api implements Transport
     public const SECOND = '875f63cf-4292-40c5-97e6-8898fa2cd662';
     public const OTHER = '037867bd-d3d8-4589-b270-b7165d303ae8';
 
-    public string $returnOrigin = 'http://127.0.0.1:8197';
-    public string $apiOrigin = 'http://demo-cloudprint:8199';
-    public string $accountOrigin = 'http://127.0.0.1:8199';
+    public const API = 'http://api.test';
+    public const ACCOUNT = 'http://account.test';
+    public const PUBLIC_URL = 'http://sign-in.test';
+    public const INTERNAL_URL = 'http://bridge.test';
+
+    public static array $offlineRequests = [];
+    public string $returnOrigin;
+    public string $apiOrigin = self::API;
+    public string $accountOrigin = self::ACCOUNT;
     public array $urls = [];
     public ?array $tokenResponse = null;
     public array $jobs = [];
@@ -26,6 +32,21 @@ final class Api implements Transport
     public ?Closure $onPrinters = null;
     public int $pages = 0;
     public array $claim = ['status' => 'connected', 'account' => 'warehouse', 'demo' => true];
+
+    public function __construct()
+    {
+        $this->returnOrigin = 'http://' . getenv('PS_DOMAIN');
+    }
+
+    public static function configureDemo(): void
+    {
+        putenv('CPPS_MODE=demo');
+        putenv('CPPS_PUBLIC_URL=' . self::PUBLIC_URL);
+        putenv('CPPS_CONNECTOR_API=' . self::INTERNAL_URL);
+        putenv('CPPS_DEMO_API_URL=' . self::API);
+        putenv('CPPS_DEMO_ACCOUNT_URL=' . self::ACCOUNT);
+        putenv('CPPS_DEMO_ORIGINS=' . implode(',', [self::API, self::ACCOUNT, self::PUBLIC_URL, self::INTERNAL_URL]));
+    }
 
     public static function connection(bool $other = false): array
     {

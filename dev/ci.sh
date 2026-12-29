@@ -4,7 +4,13 @@ cd "$(dirname "$0")/.."
 sh dev/check.sh
 sh dev/download-shop.sh .local/ci-shop
 root=$PWD
-export CPPS_MODE=demo PS_DOMAIN=127.0.0.1:8197 DB_NAME=prestashop_ci
+export CPPS_MODE=demo PS_DOMAIN=shop.test DB_NAME=prestashop_ci
+for domain in external.test:80 shop.test shop.test@external.test:80; do
+  if PS_DOMAIN="$domain" DB_NAME=prestashop php dev/check-shop.php; then
+    echo "Expected the shop guard to reject $domain" >&2
+    exit 1
+  fi
+done
 export ADMIN_PASSWD="$(php -r 'echo bin2hex(random_bytes(16));')"
 export COVERAGE_FILE="$root/dist/coverage.xml"
 cd .local/ci-shop

@@ -24,9 +24,9 @@ if (ini_get('pcov.enabled')) {
 ob_start();
 require dirname(__DIR__) . '/verify.php';
 require __DIR__ . '/Api.php';
+require __DIR__ . '/offline.php';
 
-putenv('CPPS_PUBLIC_URL=http://127.0.0.1:8198');
-putenv('CPPS_CONNECTOR_API=http://127.0.0.1:1');
+Api::configureDemo();
 $db->execute('START TRANSACTION');
 try {
     require __DIR__ . '/template.php';

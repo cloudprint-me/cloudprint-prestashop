@@ -1,12 +1,9 @@
 <?php
 declare(strict_types=1);
 
-if (PHP_SAPI !== 'cli' || getenv('CPPS_MODE') !== 'demo' || getenv('PS_DOMAIN') !== '127.0.0.1:8197') {
-    exit(1);
-}
-
+require __DIR__ . '/check-shop.php';
 require getcwd() . '/config/config.inc.php';
-if (!in_array(_DB_NAME_, ['prestashop', 'prestashop_ci'], true) || _DB_SERVER_ !== 'db') {
+if (!in_array(_DB_NAME_, ['prestashop', 'prestashop_ci'], true) || _DB_SERVER_ !== 'db' || _DB_NAME_ !== getenv('DB_NAME')) {
     throw new RuntimeException('Run only in the isolated demo shop.');
 }
 

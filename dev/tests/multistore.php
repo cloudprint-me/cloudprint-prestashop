@@ -37,8 +37,8 @@ check(isset($settings->connect($other)['flow']), 'Default HTTPS port or domain c
 $_SERVER['HTTP_HOST'] = 'second.invalid:444';
 fails('checkSettings', fn () => $settings->connect($other));
 unset($_SERVER['HTTPS']);
-$_SERVER['HTTP_HOST'] = '127.0.0.1:8197';
-$api->returnOrigin = 'http://127.0.0.1:8197';
+$_SERVER['HTTP_HOST'] = getenv('PS_DOMAIN');
+$api->returnOrigin = 'http://' . $_SERVER['HTTP_HOST'];
 $previousShop = $c->shop;
 $previousLanguage = $c->language;
 $batch = $printing->batch([$first, $second], $labels);

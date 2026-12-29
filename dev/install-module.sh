@@ -1,8 +1,12 @@
 #!/bin/sh
 set -eu
-[ "$CPPS_MODE" = demo ] && [ "$PS_DOMAIN" = 127.0.0.1:8197 ] || exit 1
-archive=${1:-/packages/cloudprint.zip}
+php "$(dirname "$0")/check-shop.php"
+archive=${1:-$CPPS_MODULE_ARCHIVE}
 installed=$(php -r '
+require "config/config.inc.php";
+if (_DB_SERVER_ !== "db" || _DB_NAME_ !== getenv("DB_NAME")) {
+    throw new RuntimeException("Unexpected demo database");
+}
 $zip = new ZipArchive();
 if (true !== $zip->open($argv[1]) || !$zip->extractTo("modules")) {
     throw new RuntimeException("Cannot extract CloudPrint archive");
@@ -11,7 +15,6 @@ if (true !== $zip->open($argv[1]) || !$zip->extractTo("modules")) {
 if (!touch("modules/cloudprint/cloudprint.php")) {
     throw new RuntimeException("Cannot refresh the module entry point");
 }
-require "config/config.inc.php";
 echo (int) Module::isInstalled("cloudprint");
 ' "$archive")
 case "$installed" in

@@ -10,13 +10,61 @@ use PrestaShopCloudPrint\Store;
 
 $api = new Api();
 $client = new Client($api);
+$return = $api->returnOrigin . '/index.php?fc=module&module=cloudprint&controller=finish';
 putenv('CPPS_API_URL=https://ignored.invalid');
 putenv('CPPS_ACCOUNT_URL=https://ignored.invalid');
-putenv('CPPS_CONNECTOR_API=http://connector:8198');
-$flow = $client->connect($api->returnOrigin . '/index.php?fc=module&module=cloudprint&controller=finish')['flow'];
-check($api->urls === ['http://connector:8198/flows'], 'Demo used an external service');
+foreach ([false, true] as $direct) {
+    Api::configureDemo();
+    if ($direct) {
+        putenv('CPPS_PUBLIC_URL');
+        putenv('CPPS_CONNECTOR_API');
+    }
+    foreach (['CPPS_DEMO_API_URL', 'CPPS_DEMO_ACCOUNT_URL', 'CPPS_DEMO_ORIGINS'] as $name) {
+        $value = getenv($name);
+        foreach ([$name, "$name=", "$name=http://outside.test", "$name=https://live.test"] as $change) {
+            putenv($change);
+            fails('checkSettings', fn () => $client->connect($return, 2));
+        }
+        putenv("$name=$value");
+    }
+}
+foreach (['http://external.example.org', 'http://192.0.2.1', 'https://api.test', 'http://user@api.test', 'http://api.test/path'] as $bad) {
+    putenv('CPPS_DEMO_ORIGINS=' . $bad . ',' . Api::ACCOUNT);
+    putenv('CPPS_DEMO_API_URL=' . $bad);
+    fails('checkSettings', fn () => $client->connect($return, 2));
+}
+putenv('CPPS_MODE');
+fails('checkSettings', fn () => $client->connect($return, 2));
+Api::configureDemo();
+putenv('CPPS_PUBLIC_URL');
+fails('missingService', fn () => $client->connect($return, 2));
+putenv('CPPS_PUBLIC_URL=' . Api::PUBLIC_URL);
+putenv('CPPS_CONNECTOR_API=http://outside.test');
+fails('missingService', fn () => $client->connect($return, 2));
+check(!$api->urls, 'Incomplete demo configuration sent credentials');
+
+Api::configureDemo();
+$start = $client->connect($return);
+check($start['authorize'] === Api::PUBLIC_URL . '/authorize', 'Demo authorization origin');
+check($api->urls === [Api::INTERNAL_URL . '/flows'], 'Demo used an external service');
+$flow = $start['flow'];
+putenv('CPPS_CONNECTOR_API');
+putenv('CPPS_PUBLIC_URL');
+fails('reconnect', fn () => $client->claim($flow));
+$direct = $client->connect($return, 2);
+check($direct['authorize'] === Api::ACCOUNT . '/account-api/v1/stores/authorize', 'Direct demo authorization');
+check(end($api->urls) === Api::API . '/developer-api/v1/stores/flows', 'Direct demo flow');
+$demoLink = $client->claim($direct['flow']);
+check(count($client->printers($demoLink)) === 2, 'Direct demo printers');
+$before = count($api->urls);
+putenv('CPPS_DEMO_ACCOUNT_URL');
+fails('checkSettings', fn () => $client->printers($demoLink));
+fails('checkSettings', fn () => $client->disconnect($demoLink));
+check(count($api->urls) === $before, 'Incomplete demo reused credentials');
 
 putenv('CPPS_MODE');
+putenv('CPPS_DEMO_API_URL');
+putenv('CPPS_DEMO_ORIGINS');
 putenv('CPPS_PUBLIC_URL=https://connector.example.test');
 putenv('CPPS_CONNECTOR_API');
 putenv('CPPS_API_URL');
@@ -25,7 +73,6 @@ fails('mismatchedMode', fn () => $client->claim($flow));
 $api->apiOrigin = 'https://public-api.cloudprint.me';
 $api->accountOrigin = 'https://my.cloudprint.me';
 $api->claim['demo'] = false;
-$return = $api->returnOrigin . '/index.php?fc=module&module=cloudprint&controller=finish';
 putenv('CPPS_PUBLIC_URL');
 $builtin = $client->connect($return, 2);
 check($builtin['authorize'] === 'https://my.cloudprint.me/account-api/v1/stores/authorize', 'Account endpoint');
@@ -63,7 +110,7 @@ $unbound = $link;
 unset($unbound['route'], $unbound['service']);
 fails('reconnect', fn () => $client->printers($unbound));
 $client->disconnect($unbound);
-putenv('CPPS_CONNECTOR_API=http://connector:8198');
+putenv('CPPS_CONNECTOR_API=' . Api::INTERNAL_URL);
 fails('missingService', fn () => new Endpoints());
 putenv('CPPS_CONNECTOR_API=https://new-connector.example.test');
 fails('reconnect', fn () => $client->claim($flow));
@@ -99,8 +146,6 @@ check(Store::job(1, "$order->id-$document") === $original, 'Original job changed
 $client->printers($custom);
 check(str_starts_with(end($api->urls), 'https://print.example.test/api/v1/printers'), 'Reused cache across origins');
 
-putenv('CPPS_MODE=demo');
-putenv('CPPS_PUBLIC_URL=http://127.0.0.1:8198');
-putenv('CPPS_CONNECTOR_API=http://127.0.0.1:1');
+Api::configureDemo();
 putenv('CPPS_API_URL');
 putenv('CPPS_ACCOUNT_URL');
