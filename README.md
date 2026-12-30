@@ -3,7 +3,7 @@
 # CloudPrint for PrestaShop
 
 [![CI](https://github.com/cloudprint-me/cloudprint-prestashop/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/cloudprint-me/cloudprint-prestashop/actions/workflows/ci.yml?query=branch%3Amain) [![License: AFL-3.0](https://img.shields.io/badge/license-AFL--3.0-blue.svg)](https://github.com/cloudprint-me/cloudprint-prestashop/blob/main/LICENSE)
-[![Coverage 89.15%](https://img.shields.io/badge/coverage-89.15%25-blue)](https://github.com/cloudprint-me/cloudprint-prestashop/actions/workflows/ci.yml?query=branch%3Amain)
+[![Coverage 89.18%](https://img.shields.io/badge/coverage-89.18%25-blue)](https://github.com/cloudprint-me/cloudprint-prestashop/actions/workflows/ci.yml?query=branch%3Amain)
 
 Print invoices, delivery slips and packing slips from the PrestaShop back office. Send packing slips in batches or automatically when orders reach a status you choose.
 

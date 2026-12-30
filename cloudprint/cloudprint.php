@@ -38,13 +38,18 @@ class Cloudprint extends Module
         $this->name = 'cloudprint';
         $this->version = '1.0.0';
         $this->author = 'CloudPrint';
+        $this->author_uri = 'https://cloudprint.me/';
         $this->tab = 'shipping_logistics';
         $this->bootstrap = true;
         $this->ps_versions_compliancy = ['min' => '9.2.0', 'max' => '9.2.99'];
         $this->tabs = [['class_name' => 'AdminCloudPrint', 'name' => 'CloudPrint', 'visible' => false]];
         parent::__construct();
-        $this->displayName = 'CloudPrint';
-        $this->description = $this->trans('Print order documents on your CloudPrint printers.', [], 'Modules.Cloudprint.Admin');
+        $this->displayName = $this->trans('CloudPrint - Print invoices and packing slips', [], 'Modules.Cloudprint.Admin');
+        $this->description = $this->trans(
+            'Preview order PDFs and print invoices or delivery slips. Print packing slips in batches or automatically when orders reach a status you choose. Printing requires a connector.',
+            [],
+            'Modules.Cloudprint.Admin'
+        );
     }
 
     public function install()
